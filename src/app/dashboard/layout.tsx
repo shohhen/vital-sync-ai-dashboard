@@ -153,7 +153,7 @@ export default function DashboardLayout({
                     </div>
                 </div>
 
-                <Separator className="mx-4 w-auto"/>
+                <Separator className="w-auto"/>
 
                 {/* Main Navigation */}
                 <nav className="flex-1 px-3 py-4 space-y-6 overflow-y-auto">
@@ -219,7 +219,7 @@ export default function DashboardLayout({
             <div className="lg:pl-64">
                 {/* Header */}
                 <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200">
-                    <div className="flex items-center justify-between px-4 py-3 lg:px-6">
+                    <div className="flex items-center justify-between px-4 py-4 lg:px-6">
                         <div className="flex items-center gap-4">
                             <button
                                 className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
