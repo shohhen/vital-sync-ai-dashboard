@@ -245,11 +245,6 @@ function PatientDetailsContent({ patient }: { patient: PatientDetails }) {
                         <InfoItem icon={Phone} label="Phone" value={user.PhoneNumber || "N/A"} />
                         <InfoItem icon={UserCircle} label="Gender" value={user.Gender || "N/A"} />
                         <InfoItem
-                            icon={Calendar}
-                            label="Joined"
-                            value={user.CreatedAt ?  formatDate(user.CreatedAt) : "N/A"}
-                        />
-                        <InfoItem
                             icon={Clock}
                             label="Monitoring"
                             value={patient.MonitoringFrequency || "N/A"}

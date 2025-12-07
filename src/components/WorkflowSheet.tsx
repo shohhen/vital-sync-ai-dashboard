@@ -259,7 +259,7 @@ export function WorkflowSheet({
                                 </div>
 
                                 <div
-                                    className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-slate-200">
+                                    className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4 pt-4 border-t border-slate-200">
                                     <InfoItem
                                         icon={Heart}
                                         label="Condition"
@@ -277,11 +277,11 @@ export function WorkflowSheet({
                                         value={patient.MonitoringFrequency || "Unknown"}
                                         capitalize
                                     />
-                                    <InfoItem
-                                        icon={Calendar}
-                                        label="Enrolled"
-                                        value={patient.CreatedAt ? formatDateTime(patient.CreatedAt) : "N/A"}
-                                    />
+                                    {/*<InfoItem*/}
+                                    {/*    icon={Calendar}*/}
+                                    {/*    label="Enrolled"*/}
+                                    {/*    value={patient.CreatedAt ? formatDateTime(patient.CreatedAt) : "N/A"}*/}
+                                    {/*/>*/}
                                 </div>
                             </div>
                         ) : (
@@ -415,10 +415,10 @@ export function WorkflowSheet({
 
                     {/* Action Buttons */}
                     <div className="flex items-center justify-between pt-2">
-                        <p className="text-xs text-slate-400">
-                            {checkin?.ID ? `Check-in: ${checkin.ID.slice(0, 8)}...` : ""}
-                            {alert.CreatedAt ? ` | ${formatDateTime(alert.CreatedAt)}` : ""}
-                        </p>
+                        {/*<p className="text-xs text-slate-400">*/}
+                        {/*    {checkin?.ID ? `Check-in: ${checkin.ID.slice(0, 8)}...` : ""}*/}
+                        {/*    {alert.CreatedAt ? ` | ${formatDateTime(alert.CreatedAt)}` : ""}*/}
+                        {/*</p>*/}
                         <Button
                             onClick={handleReview}
                             disabled={isSubmitting || !doctorNotes.trim()}

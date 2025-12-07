@@ -138,7 +138,6 @@ function TableSkeleton() {
                         <TableHead>Gender</TableHead>
                         <TableHead>Telegram</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead>Joined</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
@@ -559,7 +558,6 @@ export default function PatientsPage() {
                                             <TableHead className="font-semibold">Gender</TableHead>
                                             <TableHead className="font-semibold">Telegram</TableHead>
                                             <TableHead className="font-semibold">Status</TableHead>
-                                            <TableHead className="font-semibold">Joined</TableHead>
                                             <TableHead className="font-semibold text-right">
                                                 Actions
                                             </TableHead>
@@ -616,9 +614,6 @@ export default function PatientsPage() {
                                                     >
                                                         {patient.IsActive ? "Active" : "Inactive"}
                                                     </Badge>
-                                                </TableCell>
-                                                <TableCell className="text-slate-600">
-                                                    {formatDate(patient. CreatedAt)}
                                                 </TableCell>
                                                 <TableCell>
                                                     <PatientActions
