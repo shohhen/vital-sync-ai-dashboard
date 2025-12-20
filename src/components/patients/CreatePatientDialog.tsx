@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -83,6 +83,57 @@ const STEP_DESCRIPTIONS: Record<WizardStep, string> = {
     3: "Configure the patient's check-in schedule and reminders",
 };
 
+const PREFILLED_PATIENT_FORM_DATA: PatientFormData = {
+    ...defaultPatientFormData,
+
+    // Step 1
+    first_name: "Aziza",
+    last_name: "Karimova",
+    phone_number: "+998901234567",
+    password: "Password123",
+    gender: Gender.FEMALE,
+    telegram_username: "aziza",
+
+    // Step 2
+    condition_summary:
+        "Type 2 Diabetes under monitoring. Focus on glucose control, diet adherence, and medication compliance.",
+    comorbidities: ["Hypertension", "Dyslipidemia"],
+    allergies: ["Penicillin"],
+    medications: [
+        {
+            name: "Metformin",
+            dosage: "500mg",
+            frequency: "Twice daily",
+            instructions: "With meals (morning and evening)",
+        },
+        {
+            name: "Insulin glargine",
+            dosage: "10 units",
+            frequency: "Once daily",
+            instructions: "At bedtime; adjust per clinician plan",
+        },
+    ],
+    baseline_vitals: {
+        ...defaultPatientFormData.baseline_vitals,
+        blood_pressure: "135/85",
+        heart_rate: 76,
+        oxygen_saturation: 98,
+        respiratory_rate: 16,
+        temperature: 36.6,
+    },
+    risk_level: RiskLevel.MEDIUM,
+    monitoring_frequency: MonitoringFrequency.TWICE_DAILY,
+    status: PatientStatus.ACTIVE,
+    emergency_contact_name: "Bekzod Karimov",
+    emergency_contact_phone: "+998931234567",
+    emergency_contact_relation: "Spouse",
+
+    // Step 3
+    schedule_frequency: ScheduleFrequency.DAILY,
+    timezone: "Asia/Tashkent",
+    time_slots: ["09:00", "20:00"],
+};
+
 export function CreatePatientDialog({
                                         open,
                                         onOpenChange,
@@ -97,17 +148,25 @@ export function CreatePatientDialog({
 
     // Wizard state
     const [currentStep, setCurrentStep] = useState<WizardStep>(1);
-    const [formData, setFormData] = useState<PatientFormData>(defaultPatientFormData);
+    const [formData, setFormData] = useState<PatientFormData>(
+        PREFILLED_PATIENT_FORM_DATA
+    );
     const [createdPatientId, setCreatedPatientId] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // Comorbidity + Allergy input state
+    const [newComorbidity, setNewComorbidity] = useState("");
+    const [newAllergy, setNewAllergy] = useState("");
+
     // Reset form when dialog closes
     useEffect(() => {
-        if (! open) {
+        if (!open) {
             setCurrentStep(1);
-            setFormData(defaultPatientFormData);
+            setFormData(PREFILLED_PATIENT_FORM_DATA);
             setCreatedPatientId(null);
             setIsSubmitting(false);
+            setNewComorbidity("");
+            setNewAllergy("");
         }
     }, [open]);
 
@@ -136,12 +195,12 @@ export function CreatePatientDialog({
     // Medication management
     const addMedication = () => {
         const newMed: MedicationItem = {
-            name: "",
-            dosage: "",
-            frequency: "",
-            instructions: "",
+            name: "New medication",
+            dosage: "—",
+            frequency: "—",
+            instructions: "—",
         };
-        updateField("medications", [... formData.medications, newMed]);
+        updateField("medications", [...formData.medications, newMed]);
     };
 
     const updateMedication = (
@@ -149,7 +208,7 @@ export function CreatePatientDialog({
         field: keyof MedicationItem,
         value: string
     ) => {
-        const updated = [...formData. medications];
+        const updated = [...formData.medications];
         updated[index] = { ...updated[index], [field]: value };
         updateField("medications", updated);
     };
@@ -157,16 +216,17 @@ export function CreatePatientDialog({
     const removeMedication = (index: number) => {
         updateField(
             "medications",
-            formData. medications.filter((_, i) => i !== index)
+            formData.medications.filter((_, i) => i !== index)
         );
     };
 
     // Comorbidity management
-    const [newComorbidity, setNewComorbidity] = useState("");
-
     const addComorbidity = () => {
         if (newComorbidity.trim()) {
-            updateField("comorbidities", [... formData.comorbidities, newComorbidity. trim()]);
+            updateField("comorbidities", [
+                ...formData.comorbidities,
+                newComorbidity.trim(),
+            ]);
             setNewComorbidity("");
         }
     };
@@ -179,8 +239,6 @@ export function CreatePatientDialog({
     };
 
     // Allergy management
-    const [newAllergy, setNewAllergy] = useState("");
-
     const addAllergy = () => {
         if (newAllergy.trim()) {
             updateField("allergies", [...formData.allergies, newAllergy.trim()]);
@@ -197,7 +255,7 @@ export function CreatePatientDialog({
 
     // Time slot management
     const addTimeSlot = () => {
-        updateField("time_slots", [...formData. time_slots, "12:00"]);
+        updateField("time_slots", [...formData.time_slots, "12:00"]);
     };
 
     const updateTimeSlot = (index: number, value: string) => {
@@ -218,16 +276,16 @@ export function CreatePatientDialog({
     // Step 1: Submit patient info
     const handleStep1Submit = async () => {
         // Validation
-        if (!formData.first_name. trim() || !formData.last_name.trim()) {
+        if (!formData.first_name.trim() || !formData.last_name.trim()) {
             toast.error("Please enter the patient's name");
             return;
         }
         if (!formData.phone_number.trim()) {
-            toast. error("Please enter a phone number");
+            toast.error("Please enter a phone number");
             return;
         }
-        if (!formData.password || formData.password. length < 6) {
-            toast. error("Password must be at least 6 characters");
+        if (!formData.password || formData.password.length < 6) {
+            toast.error("Password must be at least 6 characters");
             return;
         }
 
@@ -249,7 +307,7 @@ export function CreatePatientDialog({
             toast.success("Patient account created!");
             setCurrentStep(2);
         } catch (error) {
-            const message = error instanceof Error ?  error.message : "Unknown error";
+            const message = error instanceof Error ? error.message : "Unknown error";
             toast.error("Failed to create patient", { description: message });
         } finally {
             setIsSubmitting(false);
@@ -265,10 +323,13 @@ export function CreatePatientDialog({
 
         // Validation
         if (!formData.condition_summary.trim()) {
-            toast. error("Please enter a condition summary");
+            toast.error("Please enter a condition summary");
             return;
         }
-        if (!formData.emergency_contact_name. trim() || !formData. emergency_contact_phone.trim()) {
+        if (
+            !formData.emergency_contact_name.trim() ||
+            !formData.emergency_contact_phone.trim()
+        ) {
             toast.error("Emergency contact information is required");
             return;
         }
@@ -287,9 +348,9 @@ export function CreatePatientDialog({
                 baseline_vitals: formData.baseline_vitals,
                 risk_level: formData.risk_level,
                 monitoring_frequency: formData.monitoring_frequency,
-                status: formData. status,
+                status: formData.status,
                 emergency_contact_name: formData.emergency_contact_name,
-                emergency_contact_phone: formData. emergency_contact_phone,
+                emergency_contact_phone: formData.emergency_contact_phone,
                 emergency_contact_relation: formData.emergency_contact_relation,
             };
 
@@ -307,7 +368,7 @@ export function CreatePatientDialog({
     // Step 3: Submit schedule
     const handleStep3Submit = async () => {
         if (!createdPatientId) {
-            toast. error("Patient ID not found. Please start over.");
+            toast.error("Patient ID not found. Please start over.");
             return;
         }
 
@@ -331,7 +392,7 @@ export function CreatePatientDialog({
             onOpenChange(false);
             onSuccess?.();
         } catch (error) {
-            const message = error instanceof Error ?  error.message : "Unknown error";
+            const message = error instanceof Error ? error.message : "Unknown error";
             toast.error("Failed to create schedule", { description: message });
         } finally {
             setIsSubmitting(false);
@@ -360,9 +421,7 @@ export function CreatePatientDialog({
         }
     };
 
-    if (! isMounted) {
-        return null;
-    }
+    if (!isMounted) return null;
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -438,7 +497,7 @@ export function CreatePatientDialog({
                                         id="last_name"
                                         placeholder="Enter last name"
                                         value={formData.last_name}
-                                        onChange={(e) => updateField("last_name", e.target. value)}
+                                        onChange={(e) => updateField("last_name", e.target.value)}
                                     />
                                 </div>
                             </div>
@@ -453,7 +512,9 @@ export function CreatePatientDialog({
                                             placeholder="+998901234567"
                                             className="pl-10"
                                             value={formData.phone_number}
-                                            onChange={(e) => updateField("phone_number", e.target.value)}
+                                            onChange={(e) =>
+                                                updateField("phone_number", e.target.value)
+                                            }
                                         />
                                     </div>
                                 </div>
@@ -461,14 +522,16 @@ export function CreatePatientDialog({
                                     <Label htmlFor="gender">Gender *</Label>
                                     <Select
                                         value={formData.gender}
-                                        onValueChange={(value) => updateField("gender", value as Gender)}
+                                        onValueChange={(value) =>
+                                            updateField("gender", value as Gender)
+                                        }
                                     >
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select gender" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             <SelectItem value={Gender.MALE}>Male</SelectItem>
-                                            <SelectItem value={Gender. FEMALE}>Female</SelectItem>
+                                            <SelectItem value={Gender.FEMALE}>Female</SelectItem>
                                             <SelectItem value={Gender.OTHER}>Other</SelectItem>
                                         </SelectContent>
                                     </Select>
@@ -482,11 +545,11 @@ export function CreatePatientDialog({
                                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
                                         <Input
                                             id="password"
-                                            type="password"
+                                            type="text"
                                             placeholder="Min 6 characters"
                                             className="pl-10"
                                             value={formData.password}
-                                            onChange={(e) => updateField("password", e. target.value)}
+                                            onChange={(e) => updateField("password", e.target.value)}
                                         />
                                     </div>
                                 </div>
@@ -496,7 +559,9 @@ export function CreatePatientDialog({
                                         id="telegram"
                                         placeholder="@username"
                                         value={formData.telegram_username}
-                                        onChange={(e) => updateField("telegram_username", e. target.value)}
+                                        onChange={(e) =>
+                                            updateField("telegram_username", e.target.value)
+                                        }
                                     />
                                 </div>
                             </div>
@@ -515,7 +580,9 @@ export function CreatePatientDialog({
                                         id="condition"
                                         placeholder="Describe the patient's primary condition..."
                                         value={formData.condition_summary}
-                                        onChange={(e) => updateField("condition_summary", e.target.value)}
+                                        onChange={(e) =>
+                                            updateField("condition_summary", e.target.value)
+                                        }
                                         className="min-h-[80px]"
                                     />
                                 </div>
@@ -528,16 +595,27 @@ export function CreatePatientDialog({
                                             placeholder="Add comorbidity (e.g., Diabetes)"
                                             value={newComorbidity}
                                             onChange={(e) => setNewComorbidity(e.target.value)}
-                                            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addComorbidity())}
+                                            onKeyDown={(e) =>
+                                                e.key === "Enter" &&
+                                                (e.preventDefault(), addComorbidity())
+                                            }
                                         />
-                                        <Button type="button" variant="outline" onClick={addComorbidity}>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={addComorbidity}
+                                        >
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
                                     {formData.comorbidities.length > 0 && (
                                         <div className="flex flex-wrap gap-2 mt-2">
                                             {formData.comorbidities.map((item, index) => (
-                                                <Badge key={index} variant="secondary" className="gap-1">
+                                                <Badge
+                                                    key={index}
+                                                    variant="secondary"
+                                                    className="gap-1"
+                                                >
                                                     {item}
                                                     <button
                                                         type="button"
@@ -562,17 +640,27 @@ export function CreatePatientDialog({
                                         <Input
                                             placeholder="Add allergy (e. g., Penicillin)"
                                             value={newAllergy}
-                                            onChange={(e) => setNewAllergy(e.target. value)}
-                                            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addAllergy())}
+                                            onChange={(e) => setNewAllergy(e.target.value)}
+                                            onKeyDown={(e) =>
+                                                e.key === "Enter" && (e.preventDefault(), addAllergy())
+                                            }
                                         />
-                                        <Button type="button" variant="outline" onClick={addAllergy}>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={addAllergy}
+                                        >
                                             <Plus className="h-4 w-4" />
                                         </Button>
                                     </div>
                                     {formData.allergies.length > 0 && (
                                         <div className="flex flex-wrap gap-2 mt-2">
                                             {formData.allergies.map((item, index) => (
-                                                <Badge key={index} variant="destructive" className="gap-1">
+                                                <Badge
+                                                    key={index}
+                                                    variant="destructive"
+                                                    className="gap-1"
+                                                >
                                                     {item}
                                                     <button
                                                         type="button"
@@ -594,17 +682,24 @@ export function CreatePatientDialog({
                             <div className="space-y-4">
                                 <div className="flex items-center justify-between">
                                     <SectionHeader icon={Pill} title="Current Medications" />
-                                    <Button type="button" variant="outline" size="sm" onClick={addMedication}>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={addMedication}
+                                    >
                                         <Plus className="h-4 w-4 mr-1" />
                                         Add Medication
                                     </Button>
                                 </div>
 
                                 {formData.medications.length === 0 ? (
-                                    <p className="text-sm text-slate-500 italic">No medications added</p>
+                                    <p className="text-sm text-slate-500 italic">
+                                        No medications added
+                                    </p>
                                 ) : (
                                     <div className="space-y-3">
-                                        {formData.medications. map((med, index) => (
+                                        {formData.medications.map((med, index) => (
                                             <div
                                                 key={index}
                                                 className="grid grid-cols-4 gap-2 p-3 bg-slate-50 rounded-lg border"
@@ -612,23 +707,35 @@ export function CreatePatientDialog({
                                                 <Input
                                                     placeholder="Name"
                                                     value={med.name}
-                                                    onChange={(e) => updateMedication(index, "name", e.target.value)}
+                                                    onChange={(e) =>
+                                                        updateMedication(index, "name", e.target.value)
+                                                    }
                                                 />
                                                 <Input
                                                     placeholder="Dosage"
                                                     value={med.dosage}
-                                                    onChange={(e) => updateMedication(index, "dosage", e.target.value)}
+                                                    onChange={(e) =>
+                                                        updateMedication(index, "dosage", e.target.value)
+                                                    }
                                                 />
                                                 <Input
                                                     placeholder="Frequency"
                                                     value={med.frequency}
-                                                    onChange={(e) => updateMedication(index, "frequency", e.target.value)}
+                                                    onChange={(e) =>
+                                                        updateMedication(index, "frequency", e.target.value)
+                                                    }
                                                 />
                                                 <div className="flex gap-2">
                                                     <Input
                                                         placeholder="Instructions"
                                                         value={med.instructions}
-                                                        onChange={(e) => updateMedication(index, "instructions", e.target.value)}
+                                                        onChange={(e) =>
+                                                            updateMedication(
+                                                                index,
+                                                                "instructions",
+                                                                e.target.value
+                                                            )
+                                                        }
                                                         className="flex-1"
                                                     />
                                                     <Button
@@ -658,7 +765,9 @@ export function CreatePatientDialog({
                                         <Input
                                             placeholder="120/80"
                                             value={formData.baseline_vitals.blood_pressure}
-                                            onChange={(e) => updateVital("blood_pressure", e.target.value)}
+                                            onChange={(e) =>
+                                                updateVital("blood_pressure", e.target.value)
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -667,7 +776,9 @@ export function CreatePatientDialog({
                                             type="number"
                                             placeholder="72"
                                             value={formData.baseline_vitals.heart_rate}
-                                            onChange={(e) => updateVital("heart_rate", parseInt(e.target. value) || 0)}
+                                            onChange={(e) =>
+                                                updateVital("heart_rate", parseInt(e.target.value) || 0)
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -676,7 +787,12 @@ export function CreatePatientDialog({
                                             type="number"
                                             placeholder="98"
                                             value={formData.baseline_vitals.oxygen_saturation}
-                                            onChange={(e) => updateVital("oxygen_saturation", parseInt(e. target.value) || 0)}
+                                            onChange={(e) =>
+                                                updateVital(
+                                                    "oxygen_saturation",
+                                                    parseInt(e.target.value) || 0
+                                                )
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -685,7 +801,12 @@ export function CreatePatientDialog({
                                             type="number"
                                             placeholder="16"
                                             value={formData.baseline_vitals.respiratory_rate}
-                                            onChange={(e) => updateVital("respiratory_rate", parseInt(e.target. value) || 0)}
+                                            onChange={(e) =>
+                                                updateVital(
+                                                    "respiratory_rate",
+                                                    parseInt(e.target.value) || 0
+                                                )
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -695,7 +816,12 @@ export function CreatePatientDialog({
                                             step="0.1"
                                             placeholder="36.6"
                                             value={formData.baseline_vitals.temperature}
-                                            onChange={(e) => updateVital("temperature", parseFloat(e. target.value) || 0)}
+                                            onChange={(e) =>
+                                                updateVital(
+                                                    "temperature",
+                                                    parseFloat(e.target.value) || 0
+                                                )
+                                            }
                                         />
                                     </div>
                                 </div>
@@ -711,7 +837,9 @@ export function CreatePatientDialog({
                                         <Label>Risk Level</Label>
                                         <Select
                                             value={formData.risk_level}
-                                            onValueChange={(v) => updateField("risk_level", v as RiskLevel)}
+                                            onValueChange={(v) =>
+                                                updateField("risk_level", v as RiskLevel)
+                                            }
                                         >
                                             <SelectTrigger>
                                                 <SelectValue />
@@ -720,7 +848,9 @@ export function CreatePatientDialog({
                                                 <SelectItem value={RiskLevel.LOW}>Low</SelectItem>
                                                 <SelectItem value={RiskLevel.MEDIUM}>Medium</SelectItem>
                                                 <SelectItem value={RiskLevel.HIGH}>High</SelectItem>
-                                                <SelectItem value={RiskLevel.CRITICAL}>Critical</SelectItem>
+                                                <SelectItem value={RiskLevel.CRITICAL}>
+                                                    Critical
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -728,16 +858,29 @@ export function CreatePatientDialog({
                                         <Label>Monitoring Frequency</Label>
                                         <Select
                                             value={formData.monitoring_frequency}
-                                            onValueChange={(v) => updateField("monitoring_frequency", v as MonitoringFrequency)}
+                                            onValueChange={(v) =>
+                                                updateField(
+                                                    "monitoring_frequency",
+                                                    v as MonitoringFrequency
+                                                )
+                                            }
                                         >
                                             <SelectTrigger>
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value={MonitoringFrequency.TWICE_DAILY}>Twice Daily</SelectItem>
-                                                <SelectItem value={MonitoringFrequency. DAILY}>Daily</SelectItem>
-                                                <SelectItem value={MonitoringFrequency.EVERY_OTHER_DAY}>Every Other Day</SelectItem>
-                                                <SelectItem value={MonitoringFrequency.WEEKLY}>Weekly</SelectItem>
+                                                <SelectItem value={MonitoringFrequency.TWICE_DAILY}>
+                                                    Twice Daily
+                                                </SelectItem>
+                                                <SelectItem value={MonitoringFrequency.DAILY}>
+                                                    Daily
+                                                </SelectItem>
+                                                <SelectItem value={MonitoringFrequency.EVERY_OTHER_DAY}>
+                                                    Every Other Day
+                                                </SelectItem>
+                                                <SelectItem value={MonitoringFrequency.WEEKLY}>
+                                                    Weekly
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -745,16 +888,26 @@ export function CreatePatientDialog({
                                         <Label>Status</Label>
                                         <Select
                                             value={formData.status}
-                                            onValueChange={(v) => updateField("status", v as PatientStatus)}
+                                            onValueChange={(v) =>
+                                                updateField("status", v as PatientStatus)
+                                            }
                                         >
                                             <SelectTrigger>
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                <SelectItem value={PatientStatus.ACTIVE}>Active</SelectItem>
-                                                <SelectItem value={PatientStatus.PAUSED}>Paused</SelectItem>
-                                                <SelectItem value={PatientStatus. DISCHARGED}>Discharged</SelectItem>
-                                                <SelectItem value={PatientStatus.CRITICAL}>Critical</SelectItem>
+                                                <SelectItem value={PatientStatus.ACTIVE}>
+                                                    Active
+                                                </SelectItem>
+                                                <SelectItem value={PatientStatus.PAUSED}>
+                                                    Paused
+                                                </SelectItem>
+                                                <SelectItem value={PatientStatus.DISCHARGED}>
+                                                    Discharged
+                                                </SelectItem>
+                                                <SelectItem value={PatientStatus.CRITICAL}>
+                                                    Critical
+                                                </SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
@@ -771,8 +924,10 @@ export function CreatePatientDialog({
                                         <Label>Contact Name *</Label>
                                         <Input
                                             placeholder="John Doe"
-                                            value={formData. emergency_contact_name}
-                                            onChange={(e) => updateField("emergency_contact_name", e. target.value)}
+                                            value={formData.emergency_contact_name}
+                                            onChange={(e) =>
+                                                updateField("emergency_contact_name", e.target.value)
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -780,7 +935,9 @@ export function CreatePatientDialog({
                                         <Input
                                             placeholder="+998901234567"
                                             value={formData.emergency_contact_phone}
-                                            onChange={(e) => updateField("emergency_contact_phone", e.target.value)}
+                                            onChange={(e) =>
+                                                updateField("emergency_contact_phone", e.target.value)
+                                            }
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -788,7 +945,12 @@ export function CreatePatientDialog({
                                         <Input
                                             placeholder="Spouse, Parent, etc."
                                             value={formData.emergency_contact_relation}
-                                            onChange={(e) => updateField("emergency_contact_relation", e.target.value)}
+                                            onChange={(e) =>
+                                                updateField(
+                                                    "emergency_contact_relation",
+                                                    e.target.value
+                                                )
+                                            }
                                         />
                                     </div>
                                 </div>
@@ -806,16 +968,26 @@ export function CreatePatientDialog({
                                     <Label>Check-in Frequency</Label>
                                     <Select
                                         value={formData.schedule_frequency}
-                                        onValueChange={(v) => updateField("schedule_frequency", v as ScheduleFrequency)}
+                                        onValueChange={(v) =>
+                                            updateField("schedule_frequency", v as ScheduleFrequency)
+                                        }
                                     >
                                         <SelectTrigger>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value={ScheduleFrequency.TWICE_DAILY}>Twice Daily</SelectItem>
-                                            <SelectItem value={ScheduleFrequency.DAILY}>Daily</SelectItem>
-                                            <SelectItem value={ScheduleFrequency. EVERY_OTHER_DAY}>Every Other Day</SelectItem>
-                                            <SelectItem value={ScheduleFrequency. WEEKLY}>Weekly</SelectItem>
+                                            <SelectItem value={ScheduleFrequency.TWICE_DAILY}>
+                                                Twice Daily
+                                            </SelectItem>
+                                            <SelectItem value={ScheduleFrequency.DAILY}>
+                                                Daily
+                                            </SelectItem>
+                                            <SelectItem value={ScheduleFrequency.EVERY_OTHER_DAY}>
+                                                Every Other Day
+                                            </SelectItem>
+                                            <SelectItem value={ScheduleFrequency.WEEKLY}>
+                                                Weekly
+                                            </SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -829,10 +1001,18 @@ export function CreatePatientDialog({
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="Asia/Tashkent">Asia/Tashkent (UTC+5)</SelectItem>
-                                            <SelectItem value="Europe/Moscow">Europe/Moscow (UTC+3)</SelectItem>
-                                            <SelectItem value="America/New_York">America/New_York (UTC-5)</SelectItem>
-                                            <SelectItem value="Europe/London">Europe/London (UTC+0)</SelectItem>
+                                            <SelectItem value="Asia/Tashkent">
+                                                Asia/Tashkent (UTC+5)
+                                            </SelectItem>
+                                            <SelectItem value="Europe/Moscow">
+                                                Europe/Moscow (UTC+3)
+                                            </SelectItem>
+                                            <SelectItem value="America/New_York">
+                                                America/New_York (UTC-5)
+                                            </SelectItem>
+                                            <SelectItem value="Europe/London">
+                                                Europe/London (UTC+0)
+                                            </SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
@@ -846,7 +1026,12 @@ export function CreatePatientDialog({
                                         <Clock className="h-4 w-4 text-slate-500" />
                                         Time Slots
                                     </Label>
-                                    <Button type="button" variant="outline" size="sm" onClick={addTimeSlot}>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={addTimeSlot}
+                                    >
                                         <Plus className="h-4 w-4 mr-1" />
                                         Add Time Slot
                                     </Button>
@@ -883,19 +1068,25 @@ export function CreatePatientDialog({
 
                             {/* Summary */}
                             <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                                <h4 className="font-medium text-blue-900 mb-2">Enrollment Summary</h4>
+                                <h4 className="font-medium text-blue-900 mb-2">
+                                    Enrollment Summary
+                                </h4>
                                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                                     <p className="text-blue-700">
-                                        <span className="text-blue-500">Patient:</span> {formData.first_name} {formData.last_name}
+                                        <span className="text-blue-500">Patient:</span>{" "}
+                                        {formData.first_name} {formData.last_name}
                                     </p>
                                     <p className="text-blue-700">
-                                        <span className="text-blue-500">Phone:</span> {formData.phone_number}
+                                        <span className="text-blue-500">Phone:</span>{" "}
+                                        {formData.phone_number}
                                     </p>
                                     <p className="text-blue-700">
-                                        <span className="text-blue-500">Risk Level:</span> {formData.risk_level}
+                                        <span className="text-blue-500">Risk Level:</span>{" "}
+                                        {formData.risk_level}
                                     </p>
                                     <p className="text-blue-700">
-                                        <span className="text-blue-500">Check-ins:</span> {formData.schedule_frequency. replace("_", " ")}
+                                        <span className="text-blue-500">Check-ins:</span>{" "}
+                                        {formData.schedule_frequency.replace("_", " ")}
                                     </p>
                                 </div>
                             </div>
