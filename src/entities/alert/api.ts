@@ -11,7 +11,7 @@ import { PatientDetails } from "../patient/types";
 const API_BASE_URL = process. env.NEXT_PUBLIC_API_URL || "";
 
 // Hardcoded doctor ID for now
-export const HARDCODED_DOCTOR_ID = "138b75dc-ecef-4108-861a-69696edbef82";
+export const HARDCODED_DOCTOR_ID = "2364e264-5cd6-4392-82f4-e19f4ff546c6";
 
 // ============================================
 // Generic Fetch Wrapper

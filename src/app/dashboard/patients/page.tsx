@@ -46,6 +46,8 @@ import {
     Loader2,
     Stethoscope,
     CheckCircle,
+    Phone,              // Импорт иконки телефона
+    MessageSquareText,  // Импорт иконки сообщения
 } from "lucide-react";
 
 // Import from Patient Entity
@@ -107,7 +109,7 @@ function StatsCard({
                 <div className="flex items-center justify-between">
                     <div>
                         <p className="text-sm text-slate-500 font-medium">{label}</p>
-                        {isLoading ?  (
+                        {isLoading ? (
                             <Skeleton className="h-8 w-16 mt-1" />
                         ) : (
                             <p className="text-2xl font-bold text-slate-900 mt-1">{value}</p>
@@ -142,7 +144,7 @@ function TableSkeleton() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {[... Array(5)].map((_, i) => (
+                    {[...Array(5)].map((_, i) => (
                         <TableRow key={i}>
                             <TableCell>
                                 <div className="flex items-center gap-3">
@@ -190,20 +192,48 @@ function PatientActions({
                         }: {
     patient: Patient;
     onView: () => void;
-    onStartCheckin: () => void;
+    onStartCheckin: (type: "call" | "text") => void;
     isStartingCheckin: boolean;
 }) {
     return (
         <TooltipProvider>
-            <div className="flex items-center justify-end gap-2">
-                {/* Start Manual Check-in Button */}
+            <div className="flex items-center justify-end gap-1">
+                {/* Start Call Check-in Button */}
                 <Tooltip>
                     <TooltipTrigger asChild>
                         <Button
                             variant="ghost"
                             size="icon"
-                            onClick={onStartCheckin}
-                            disabled={isStartingCheckin || ! patient.IsActive}
+                            onClick={() => onStartCheckin("call")}
+                            disabled={isStartingCheckin || !patient.IsActive}
+                            className={`h-8 w-8 ${
+                                patient.IsActive
+                                    ? "text-green-600 hover:text-green-700 hover:bg-green-50"
+                                    : "text-slate-300 cursor-not-allowed"
+                            }`}
+                        >
+                            {isStartingCheckin ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <Phone className="h-4 w-4" />
+                            )}
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top">
+                        {patient.IsActive
+                            ? "Start AI Call Check-in"
+                            : "Patient is inactive"}
+                    </TooltipContent>
+                </Tooltip>
+
+                {/* Start Text Check-in Button */}
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onStartCheckin("text")}
+                            disabled={isStartingCheckin || !patient.IsActive}
                             className={`h-8 w-8 ${
                                 patient.IsActive
                                     ? "text-blue-600 hover:text-blue-700 hover:bg-blue-50"
@@ -213,13 +243,13 @@ function PatientActions({
                             {isStartingCheckin ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                                <Play className="h-4 w-4" />
+                                <MessageSquareText className="h-4 w-4" />
                             )}
                         </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top">
                         {patient.IsActive
-                            ? "Start Manual Check-in"
+                            ? "Start Text Check-in"
                             : "Patient is inactive"}
                     </TooltipContent>
                 </Tooltip>
@@ -229,9 +259,9 @@ function PatientActions({
                     variant="outline"
                     size="sm"
                     onClick={onView}
-                    className="hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200"
+                    className="ml-2 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200"
                 >
-                    <Eye className="h-4 w-4 mr-1. 5" />
+                    <Eye className="h-4 w-4 mr-1.5" />
                     View
                 </Button>
             </div>
@@ -307,7 +337,7 @@ export default function PatientsPage() {
 
         try {
             const details = await getPatientById(patientId);
-            if (! details) {
+            if (!details) {
                 throw new Error("No data received from API");
             }
             setPatientDetails(details);
@@ -335,26 +365,26 @@ export default function PatientsPage() {
     };
 
     // Handle manual check-in
-    const handleStartCheckin = useCallback(async (patient: Patient) => {
-        const patientId = patient. ID;
+    const handleStartCheckin = useCallback(async (patient: Patient, type: "call" | "text") => {
+        const patientId = patient.ID;
         const patientName = `${patient.FirstName} ${patient.LastName}`;
 
         // Add to loading set
-        setCheckinLoadingIds((prev) => new Set(prev). add(patientId));
+        setCheckinLoadingIds((prev) => new Set(prev).add(patientId));
 
         try {
-            await startManualCheckin(patientId);
+            await startManualCheckin(patientId, type);
 
-            toast.success("Check-in initiated successfully", {
-                description: `A check-in has been started for ${patientName}.  The patient will receive the AI interview shortly.`,
+            toast.success(`${type === "call" ? "Call" : "Text"} check-in initiated`, {
+                description: `A ${type} check-in has been started for ${patientName}.`,
                 icon: <CheckCircle className="h-4 w-4 text-green-600" />,
                 duration: 5000,
             });
         } catch (err) {
-            const errorMessage = err instanceof Error ? err. message : "Unknown error";
+            const errorMessage = err instanceof Error ? err.message : "Unknown error";
 
             toast.error("Failed to start check-in", {
-                description: `Could not initiate check-in for ${patientName}. ${errorMessage}`,
+                description: `Could not initiate ${type} check-in for ${patientName}. ${errorMessage}`,
                 duration: 5000,
             });
         } finally {
@@ -369,11 +399,11 @@ export default function PatientsPage() {
 
     // Filter patients
     const filteredPatients = patients.filter((patient) => {
-        const fullName = `${patient.FirstName} ${patient.LastName}`. toLowerCase();
+        const fullName = `${patient.FirstName} ${patient.LastName}`.toLowerCase();
         const matchesSearch =
             fullName.includes(searchQuery.toLowerCase()) ||
             patient.PhoneNumber.includes(searchQuery) ||
-            patient. TelegramUsername.toLowerCase().includes(searchQuery. toLowerCase());
+            patient.TelegramUsername.toLowerCase().includes(searchQuery.toLowerCase());
 
         const matchesStatus =
             statusFilter === "all" ||
@@ -410,13 +440,13 @@ export default function PatientsPage() {
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <StatsCard
                         label="Total Patients"
-                        value={patients. length}
+                        value={patients.length}
                         icon={Users}
                         isLoading={isLoading}
                     />
                     <StatsCard
                         label="Active Patients"
-                        value={patients.filter((p) => p. IsActive).length}
+                        value={patients.filter((p) => p.IsActive).length}
                         icon={Users}
                         iconColor="text-green-600"
                         bgColor="bg-green-100"
@@ -424,7 +454,7 @@ export default function PatientsPage() {
                     />
                     <StatsCard
                         label="Inactive Patients"
-                        value={patients.filter((p) => !p. IsActive).length}
+                        value={patients.filter((p) => !p.IsActive).length}
                         icon={Users}
                         iconColor="text-slate-600"
                         bgColor="bg-slate-100"
@@ -437,7 +467,7 @@ export default function PatientsPage() {
                                 const weekAgo = new Date();
                                 weekAgo.setDate(weekAgo.getDate() - 7);
                                 return new Date(p.CreatedAt) > weekAgo;
-                            }). length
+                            }).length
                         }
                         icon={UserPlus}
                         iconColor="text-blue-600"
@@ -457,7 +487,7 @@ export default function PatientsPage() {
                                 </CardTitle>
                                 <CardDescription>
                                     {filteredPatients.length} patient
-                                    {filteredPatients.length !== 1 ?  "s" : ""} found
+                                    {filteredPatients.length !== 1 ? "s" : ""} found
                                 </CardDescription>
                             </div>
                             <Button
@@ -474,7 +504,7 @@ export default function PatientsPage() {
                         </div>
 
                         {/* Filters */}
-                        {! isMounted ? (
+                        {!isMounted ? (
                             <FiltersSkeleton />
                         ) : (
                             <div className="flex flex-col sm:flex-row gap-3 pt-4">
@@ -484,7 +514,7 @@ export default function PatientsPage() {
                                         placeholder="Search by name, phone, or telegram..."
                                         className="pl-9"
                                         value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target. value)}
+                                        onChange={(e) => setSearchQuery(e.target.value)}
                                     />
                                 </div>
                                 <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -514,7 +544,7 @@ export default function PatientsPage() {
                     </CardHeader>
 
                     <CardContent className="pt-0">
-                        {isLoading ?  (
+                        {isLoading ? (
                             <TableSkeleton />
                         ) : error ? (
                             <div className="flex flex-col items-center justify-center py-12">
@@ -529,7 +559,7 @@ export default function PatientsPage() {
                                     Try Again
                                 </Button>
                             </div>
-                        ) : filteredPatients.length === 0 ?  (
+                        ) : filteredPatients.length === 0 ? (
                             <div className="flex flex-col items-center justify-center py-12">
                                 <Users className="h-12 w-12 text-slate-300 mb-4" />
                                 <p className="text-slate-500 font-medium">No patients found</p>
@@ -538,7 +568,7 @@ export default function PatientsPage() {
                                         ? "Try adjusting your filters"
                                         : "Add your first patient to get started"}
                                 </p>
-                                {! searchQuery && statusFilter === "all" && genderFilter === "all" && (
+                                {!searchQuery && statusFilter === "all" && genderFilter === "all" && (
                                     <Button
                                         className="mt-4 bg-blue-600 hover:bg-blue-700"
                                         onClick={() => setCreateDialogOpen(true)}
@@ -564,7 +594,7 @@ export default function PatientsPage() {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {filteredPatients. map((patient) => (
+                                        {filteredPatients.map((patient) => (
                                             <TableRow
                                                 key={patient.ID}
                                                 className="hover:bg-slate-50 transition-colors"
@@ -572,17 +602,17 @@ export default function PatientsPage() {
                                                 <TableCell>
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-                              <span className="text-xs font-semibold text-white">
-                                {patient.FirstName[0]}
-                                  {patient.LastName[0]}
-                              </span>
+                                                            <span className="text-xs font-semibold text-white">
+                                                                {patient.FirstName[0]}
+                                                                {patient.LastName[0]}
+                                                            </span>
                                                         </div>
                                                         <div>
                                                             <p className="font-medium text-slate-900">
                                                                 {patient.FirstName} {patient.LastName}
                                                             </p>
                                                             <p className="text-xs text-slate-400">
-                                                                {patient.ID. slice(0, 8)}...
+                                                                {patient.ID.slice(0, 8)}...
                                                             </p>
                                                         </div>
                                                     </div>
@@ -591,15 +621,15 @@ export default function PatientsPage() {
                                                     {patient.PhoneNumber}
                                                 </TableCell>
                                                 <TableCell>
-                          <span className="text-slate-600 capitalize">
-                            {patient.Gender. toLowerCase()}
-                          </span>
+                                                    <span className="text-slate-600 capitalize">
+                                                        {patient.Gender.toLowerCase()}
+                                                    </span>
                                                 </TableCell>
                                                 <TableCell>
-                                                    {patient.TelegramUsername ?  (
+                                                    {patient.TelegramUsername ? (
                                                         <span className="text-blue-600 font-medium">
-                              @{patient.TelegramUsername}
-                            </span>
+                                                            @{patient.TelegramUsername}
+                                                        </span>
                                                     ) : (
                                                         <span className="text-slate-400">N/A</span>
                                                     )}
@@ -619,10 +649,11 @@ export default function PatientsPage() {
                                                     <PatientActions
                                                         patient={patient}
                                                         onView={() => handleViewPatient(patient.ID)}
-                                                        onStartCheckin={() => handleStartCheckin(patient)}
-                                                        isStartingCheckin={checkinLoadingIds. has(patient.ID)}
+                                                        onStartCheckin={(type) => handleStartCheckin(patient, type)}
+                                                        isStartingCheckin={checkinLoadingIds.has(patient.ID)}
                                                     />
                                                 </TableCell>
+
                                             </TableRow>
                                         ))}
                                     </TableBody>
